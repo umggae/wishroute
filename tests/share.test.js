@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { encodePlan, decodePlan } from '../js/core/share.js';
-import { kakaoRouteUrl, naverAndroidRouteUrl, isAndroid } from '../js/core/mapLinks.js';
+import { kakaoRouteUrl, naverAndroidRouteUrl, naverIosRouteUrl, isAndroid, isIos } from '../js/core/mapLinks.js';
 import { mockProvider } from '../js/data/mockProvider.js';
 
 const plan = () => ({
@@ -110,4 +110,24 @@ test('isAndroid: 안드로이드에서만 true', () => {
   assert.equal(isAndroid('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'), false);
   assert.equal(isAndroid('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'), false);
   assert.equal(isAndroid(undefined), false);
+});
+
+test('네이버 지도 링크(아이폰·아이패드): nmap:// 앱 주소, 대중교통은 public, 자동차는 car, 안드로이드와 같은 값', () => {
+  const from = { name: '서울역', lat: 37.5547, lng: 126.9707 };
+  const to = { name: 'A&B#;C', lat: 37.4979, lng: 127.0276 };
+  const url = naverIosRouteUrl('transit', from, to, 'https://example.test');
+  assert.equal(url, 'nmap://route/public?slat=37.5547&slng=126.9707&sname=' + encodeURIComponent('서울역') +
+    '&dlat=37.4979&dlng=127.0276&dname=A%26B%23%3BC&appname=https%3A%2F%2Fexample.test');
+  assert.ok(naverIosRouteUrl('car', from, to, 'x').startsWith('nmap://route/car?'));
+  // 안드로이드 주소와 같은 값을 쓴다(포장만 다름)
+  assert.ok(naverAndroidRouteUrl('transit', from, to, 'https://example.test').includes(url.slice('nmap://'.length)));
+});
+
+test('isIos: 아이폰·아이패드(맥으로 알리는 터치 기기 포함)만 true', () => {
+  assert.equal(isIos('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5), true);
+  assert.equal(isIos('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)', 5), true);
+  assert.equal(isIos('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15', 5), true); // 아이패드 기본 설정
+  assert.equal(isIos('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0), false); // 일반 맥
+  assert.equal(isIos('Mozilla/5.0 (Linux; Android 10; K) Mobile Safari/537.36', 5), false);
+  assert.equal(isIos(undefined, undefined), false);
 });

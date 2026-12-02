@@ -10,7 +10,7 @@ import {
   suggestBetterOrder,
 } from './core/schedule.js';
 import { encodePlan, decodePlan } from './core/share.js';
-import { kakaoRouteUrl, naverAndroidRouteUrl, isAndroid } from './core/mapLinks.js';
+import { kakaoRouteUrl, naverAndroidRouteUrl, naverIosRouteUrl, isAndroid, isIos } from './core/mapLinks.js';
 import { savePlan, overwritePlan, loadPlan, renamePlan, deletePlan, listPlans, MAX_SAVED } from './core/savedPlans.js';
 import { attachAutocomplete } from './ui/autocomplete.js';
 import { REGION, needsTransitWarning } from './core/region.js';
@@ -718,6 +718,8 @@ function renderLegCard(plan, leg, info, isProblem) {
   );
   if (isAndroid(navigator.userAgent)) {
     links.append(el('a', { href: naverAndroidRouteUrl(plan.mode, from, to, location.origin) }, '네이버 지도 앱으로 길찾기'));
+  } else if (isIos(navigator.userAgent, navigator.maxTouchPoints)) {
+    links.append(el('a', { href: naverIosRouteUrl(plan.mode, from, to, location.origin) }, '네이버 지도 앱으로 길찾기'));
   }
   card.append(links);
   return card;
